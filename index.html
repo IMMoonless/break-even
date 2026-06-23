@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nu-Ko Capital · Break-Even</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#0a0a0a;--bg2:#111;--bg3:#1a1a1a;--bg4:#242424;--bg5:#303030;
+  --red:#c8102e;--red2:#9e0d24;--red3:rgba(200,16,46,.10);--redb:rgba(200,16,46,.28);
+  --wh:#f5f5f0;--wh2:#d0d0c8;--wh3:#999;--wh4:#555;
+  --green:#1d9e75;--amber:#d4a017;--blue:#185fa5;
+  --sans:'Inter',system-ui,sans-serif;--mono:'DM Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;background:var(--bg);color:var(--wh);font-family:var(--sans)}
+body{min-height:100vh}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px}
+
+/* ── LAYOUT ── */
+.shell{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{background:var(--bg2);border-right:1px solid var(--bg4);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:24px 20px 20px;border-bottom:1px solid var(--bg4)}
+.brand-mark{display:flex;align-items:center;gap:9px;margin-bottom:2px}
+.brand-dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 4px var(--red)}50%{box-shadow:0 0 14px var(--red),0 0 22px rgba(200,16,46,.3)}}
+.brand-name{font-size:15px;font-weight:600;letter-spacing:-.02em}
+.brand-sub{font-family:var(--mono);font-size:9px;color:var(--wh4);letter-spacing:.12em;text-transform:uppercase;padding-left:16px}
+.period{margin:14px 0 0;background:var(--bg4);border-radius:4px;padding:6px 10px;font-family:var(--mono);font-size:9px;color:var(--wh4);display:flex;justify-content:space-between}
+.period .val{color:var(--red);font-weight:500}
+
+nav{flex:1;padding:14px 8px}
+.nav-sec{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--wh4);padding:0 10px;margin:12px 0 4px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:5px;cursor:pointer;font-size:12px;font-weight:500;color:var(--wh4);border:1px solid transparent;transition:all .15s;margin-bottom:1px;text-decoration:none}
+.nav-item:hover{background:var(--bg4);color:var(--wh2)}
+.nav-item.active{background:var(--red3);border-color:var(--redb);color:var(--wh)}
+.nav-item.active .ni{color:var(--red)}
+.ni{font-size:13px;width:14px;text-align:center;opacity:.7}
+.nav-item.active .ni{opacity:1}
+
+.sidebar-foot{padding:14px 20px;border-top:1px solid var(--bg4)}
+.health-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--wh4);margin-bottom:5px}
+.health-row .hv{color:var(--red)}
+.health-track{height:2px;background:var(--bg4);border-radius:1px;overflow:hidden}
+.health-fill{height:100%;border-radius:1px;transition:width 1s ease}
+
+/* ── MAIN ── */
+.main{display:flex;flex-direction:column;overflow-y:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--bg4);background:var(--bg);position:sticky;top:0;z-index:20}
+.tb-title{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--wh2)}
+.tb-right{display:flex;align-items:center;gap:10px}
+.btn{border:1px solid var(--bg5);background:var(--bg4);color:var(--wh2);border-radius:5px;padding:6px 14px;font-size:11px;font-family:var(--sans);font-weight:600;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--bg5)}
+.btn-red{background:var(--red);border-color:var(--red);color:#fff}
+.btn-red:hover{background:var(--red2)}
+
+.content{padding:24px 28px;flex:1}
+
+/* ── SECTION ── */
+.sec-hdr{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.sec-lbl{font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--wh4);white-space:nowrap}
+.sec-line{flex:1;height:1px;background:var(--bg4)}
+
+/* ── KPI GRID ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--bg4);border:1px solid var(--bg4);border-radius:8px;overflow:hidden;margin-bottom:24px}
+.kpi{background:var(--bg2);padding:16px 18px 14px;position:relative;transition:background .15s}
+.kpi:hover{background:var(--bg3)}
+.kpi.accent::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--red)}
+.kl{font-family:var(--mono);font-size:10px;color:var(--wh4);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px}
+.kv{font-family:var(--mono);font-size:20px;font-weight:500;letter-spacing:-.03em;line-height:1;margin-bottom:5px}
+.kv.pos{color:var(--green)}.kv.neg{color:var(--red)}.kv.neu{color:var(--wh)}
+.ks{font-family:var(--mono);font-size:10px;color:var(--wh4)}
+
+/* ── CONTROLS ── */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;background:var(--bg2);border:1px solid var(--bg4);border-radius:8px;padding:20px}
+.ctrl{display:flex;flex-direction:column;gap:8px}
+.ctrl-label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--wh3)}
+.ctrl-val{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--wh);background:var(--bg4);border:1px solid var(--bg5);border-radius:4px;padding:2px 8px}
+input[type=range]{width:100%;height:4px;border-radius:2px;background:var(--bg5);outline:none;cursor:pointer;-webkit-appearance:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--red);cursor:pointer;border:2px solid var(--bg2)}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px}
+
+/* ── BE MARKER ── */
+.be-marker{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:6px;font-size:12px;margin-bottom:16px;font-family:var(--mono)}
+.be-marker.ok{background:rgba(29,158,117,.1);border:1px solid rgba(29,158,117,.25);color:#2ec89a}
+.be-marker.fail{background:var(--red3);border:1px solid var(--redb);color:var(--red)}
+.be-icon{font-size:14px}
+
+/* ── CHART CARD ── */
+.chart-card{background:var(--bg2);border:1px solid var(--bg4);border-radius:8px;padding:22px;margin-bottom:24px}
+.chart-title{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--wh3);margin-bottom:3px}
+.chart-sub{font-family:var(--mono);font-size:10px;color:var(--wh4);margin-bottom:16px}
+.chart-wrap{position:relative;width:100%;height:300px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px}
+.li{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--wh3)}
+.ld{width:10px;height:3px;border-radius:1px;flex-shrink:0}
+.ld.dashed{border-top:2px dashed #378ADD;height:0;width:16px}
+
+/* ── SCENARIOS ── */
+.scenarios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.sc{background:var(--bg2);border:1px solid var(--bg4);border-radius:8px;padding:16px}
+.sc-title{font-size:11px;font-weight:500;color:var(--wh3);margin-bottom:10px}
+.sc-val{font-family:var(--mono);font-size:17px;font-weight:500;color:var(--wh);margin-bottom:3px}
+.sc-unit{font-size:11px;font-weight:400;color:var(--wh4)}
+.sc-sub{font-size:11px;color:var(--wh4);margin-top:3px}
+.sc-desc{font-size:10px;color:var(--wh4);margin-top:6px;line-height:1.5}
+.tag{display:inline-block;font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:10px;margin-top:8px;letter-spacing:.04em}
+.tag-green{background:rgba(29,158,117,.12);color:#2ec89a;border:1px solid rgba(29,158,117,.2)}
+.tag-amber{background:rgba(212,160,23,.12);color:var(--amber);border:1px solid rgba(212,160,23,.2)}
+.tag-red{background:var(--red3);color:var(--red);border:1px solid var(--redb)}
+
+/* ── COST BREAKDOWN ── */
+.cost-table{width:100%;border-collapse:collapse;font-size:12px}
+.cost-table th{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--wh4);text-align:left;padding:8px 14px;border-bottom:1px solid var(--bg4);font-weight:400}
+.cost-table th:not(:first-child){text-align:right}
+.cost-table td{padding:10px 14px;font-family:var(--mono);font-size:11px;color:var(--wh3);border-bottom:1px solid var(--bg3)}
+.cost-table td:first-child{font-family:var(--sans);font-size:12px;color:var(--wh)}
+.cost-table td:not(:first-child){text-align:right}
+.cost-table tr:last-child td{border-bottom:none}
+.cost-table tr:hover td{background:var(--bg3)}
+.cost-table .tot td{background:var(--bg3);font-weight:500;color:var(--wh)!important}
+.tp{color:var(--green)}.tn{color:var(--red)}.tu{color:var(--wh4)}
+.bar-wrap{display:flex;align-items:center;gap:8px}
+.bar-track{flex:1;height:3px;background:var(--bg5);border-radius:2px;overflow:hidden;min-width:60px}
+.bar-fill{height:100%;border-radius:2px;transition:width .8s ease}
+
+/* ── FOOTER ── */
+footer{padding:12px 28px;border-top:1px solid var(--bg4);display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--wh4)}
+footer span{color:var(--red)}
+
+@media(max-width:720px){
+  .shell{grid-template-columns:1fr}.sidebar{display:none}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .controls{grid-template-columns:1fr}
+  .scenarios{grid-template-columns:1fr}
+  .content{padding:16px}.topbar{padding:12px 16px}
+}
+@media print{.sidebar,.topbar{display:none}.shell{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark"><div class="brand-dot"></div><span class="brand-name">Nu-Ko Capital</span></div>
+    <div class="brand-sub">Break-Even</div>
+    <div class="period">Análisis <span class="val">Q1 2026</span></div>
+  </div>
+  <nav>
+    <div class="nav-sec">Supuestos</div>
+    <div class="nav-item active"><span class="ni">◈</span> Proyección</div>
+    <div class="nav-sec">Datos base</div>
+    <div class="nav-item"><span class="ni">◎</span> Estructura costos</div>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="health-row">Margen contribución <span class="hv" id="s-cm">39.4%</span></div>
+    <div class="health-track"><div class="health-fill" id="s-fill" style="width:39%;background:var(--red)"></div></div>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--wh4);margin-top:8px" id="s-be-label">BE: $491K/mes</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="tb-title">Proyección break-even · Nu-Ko Capital LLC</div>
+    <div class="tb-right">
+      <button class="btn" onclick="resetSliders()">↺ Restablecer</button>
+      <button class="btn btn-red" onclick="window.print()">↓ Exportar</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi accent">
+        <div class="kl">Break-even mensual</div>
+        <div class="kv neu" id="k-be">$491K</div>
+        <div class="ks">Ingresos necesarios/mes</div>
+      </div>
+      <div class="kpi">
+        <div class="kl">Punto de partida</div>
+        <div class="kv neg">$322K</div>
+        <div class="ks">Marzo 2026 (real)</div>
+      </div>
+      <div class="kpi">
+        <div class="kl">Gap al break-even</div>
+        <div class="kv neg" id="k-gap">$169K</div>
+        <div class="ks">Ingresos adicionales/mes</div>
+      </div>
+      <div class="kpi">
+        <div class="kl">Costos fijos / mes</div>
+        <div class="kv neu" id="k-fixed">$193.7K</div>
+        <div class="ks">BPO + operativos</div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="sec-hdr"><div class="sec-lbl">Ajusta los supuestos</div><div class="sec-line"></div></div>
+    <div class="controls">
+      <div class="ctrl">
+        <div class="ctrl-label">Crecimiento mensual de ingresos <span class="ctrl-val" id="lbl-gr">10%</span></div>
+        <input type="range" min="3" max="25" value="10" step="1" id="sl-gr" oninput="update()">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-label">Reducción del contrato BPO <span class="ctrl-val" id="lbl-bpo">0%</span></div>
+        <input type="range" min="0" max="40" value="0" step="5" id="sl-bpo" oninput="update()">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-label">Tasa de Bad Debt sobre ingresos <span class="ctrl-val" id="lbl-bd">21.6%</span></div>
+        <input type="range" min="8" max="26" value="21.6" step="0.5" id="sl-bd" oninput="update()">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-label">Ingreso base de partida ($/mes) <span class="ctrl-val" id="lbl-base">$322K</span></div>
+        <input type="range" min="250" max="450" value="322" step="5" id="sl-base" oninput="update()">
+      </div>
+    </div>
+
+    <!-- BE MARKER -->
+    <div class="be-marker ok" id="be-marker">
+      <span class="be-icon">✓</span>
+      Break-even proyectado: <strong id="be-month">Agosto 2026</strong>
+    </div>
+
+    <!-- CHART -->
+    <div class="chart-card">
+      <div class="chart-title">Proyección mensual de ingresos vs. costos</div>
+      <div class="chart-sub">Marzo 2026 → Diciembre 2026 · USD</div>
+      <div class="legend">
+        <div class="li"><div class="ld" style="background:#1D9E75"></div>Ingresos proyectados</div>
+        <div class="li"><div class="ld" style="background:#E24B4A"></div>Costos totales</div>
+        <div class="li"><div class="ld dashed"></div>Línea break-even</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chart" role="img" aria-label="Proyección mensual break-even Nu-Ko Capital marzo a diciembre 2026">Proyección break-even: ingresos vs costos totales por mes.</canvas>
+      </div>
+    </div>
+
+    <!-- SCENARIOS -->
+    <div class="sec-hdr"><div class="sec-lbl">Escenarios comparados</div><div class="sec-line"></div></div>
+    <div class="scenarios" id="scenarios"></div>
+
+    <!-- COST BREAKDOWN -->
+    <div class="sec-hdr"><div class="sec-lbl">Estructura de costos base</div><div class="sec-line"></div></div>
+    <div class="chart-card" style="padding:0;overflow:hidden">
+      <table class="cost-table">
+        <thead>
+          <tr><th>Concepto</th><th>Mensual</th><th>Trimestral</th><th>Tipo</th><th>% del total</th></tr>
+        </thead>
+        <tbody id="cost-body"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <footer>
+    <span>Nu-Ko Capital LLC · Análisis Break-Even · Datos reales Q1 2026 · QuickBooks Accrual</span>
+    <span>Ene–Mar 2026</span>
+  </footer>
+</div>
+</div>
+
+<script>
+// ── CONSTANTES REALES DEL CSV ────────────────────────────────────────
+const FI_RATE    = 0.389;   // Financial Interests / Total Income
+const FIXED_BPO  = 138243;  // Expense BPO mensual promedio
+const FIXED_SOFT =  14877;  // Software & Apps
+const FIXED_LAB  =  13333;  // Contract Labor
+const FIXED_LEG  =  12585;  // Legal & Professional
+const FIXED_BANK =  12683;  // Bank charges + Commissions + Insurance
+const FIXED_GEN  =   1991;  // General business
+
+const COST_ITEMS = [
+  { label:'Expense BPO',          mo:FIXED_BPO,  type:'Semi-fijo', color:'#D4537E' },
+  { label:'Software & Apps',      mo:FIXED_SOFT, type:'Fijo',      color:'#888780' },
+  { label:'Contract Labor',       mo:FIXED_LAB,  type:'Fijo',      color:'#888780' },
+  { label:'Legal & Professional', mo:FIXED_LEG,  type:'Fijo',      color:'#888780' },
+  { label:'Bank & Otros',         mo:FIXED_BANK, type:'Fijo',      color:'#888780' },
+  { label:'General Business',     mo:FIXED_GEN,  type:'Variable',  color:'#888780' },
+];
+
+const MONTHS_SHORT = ['Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MONTHS_FULL  = ['Marzo 2026','Abril 2026','Mayo 2026','Junio 2026','Julio 2026','Agosto 2026','Septiembre 2026','Octubre 2026','Noviembre 2026','Diciembre 2026'];
+
+let chart = null;
+
+// ── FORMAT ───────────────────────────────────────────────────────────
+function fmt(v, compact=true) {
+  const a=Math.abs(v), neg=v<0, s=neg?'(':'' ,e=neg?')':'';
+  let r;
+  if (compact) {
+    if (a>=1e6) r='$'+(a/1e6).toFixed(2)+'M';
+    else if (a>=1e3) r='$'+Math.round(a/1e3)+'K';
+    else r='$'+Math.round(a).toLocaleString();
+  } else {
+    r='$'+Math.round(a).toLocaleString('en-US');
+  }
+  return s+r+e;
+}
+
+// ── CALC ─────────────────────────────────────────────────────────────
+function calc(baseK, growthPct, bpoCutPct, bdRatePct) {
+  const base    = baseK * 1000;
+  const bpo_mo  = FIXED_BPO * (1 - bpoCutPct / 100);
+  const fixedMo = bpo_mo + FIXED_SOFT + FIXED_LAB + FIXED_LEG + FIXED_BANK + FIXED_GEN;
+  const varRate = FI_RATE + bdRatePct / 100;
+  const cm      = 1 - varRate;
+  const beRev   = cm > 0 ? fixedMo / cm : Infinity;
+
+  const months = [];
+  let rev = base;
+  for (let i = 0; i < 10; i++) {
+    if (i > 0) rev *= (1 + growthPct / 100);
+    const cogs  = rev * FI_RATE;
+    const bd    = rev * bdRatePct / 100;
+    const cost  = cogs + bd + fixedMo;
+    const res   = rev - cost;
+    months.push({ rev: Math.round(rev), cost: Math.round(cost), res: Math.round(res) });
+  }
+
+  return { months, beRev: Math.round(beRev), fixedMo: Math.round(fixedMo), cm: (cm*100).toFixed(1), bpo_mo: Math.round(bpo_mo) };
+}
+
+function findBE(months) {
+  for (let i = 1; i < months.length; i++) {
+    if (months[i].res >= 0) return i;
+  }
+  return -1;
+}
+
+// ── UPDATE ───────────────────────────────────────────────────────────
+function update() {
+  const gr   = parseFloat(document.getElementById('sl-gr').value);
+  const bpo  = parseFloat(document.getElementById('sl-bpo').value);
+  const bd   = parseFloat(document.getElementById('sl-bd').value);
+  const base = parseFloat(document.getElementById('sl-base').value);
+
+  document.getElementById('lbl-gr').textContent   = gr + '%';
+  document.getElementById('lbl-bpo').textContent  = bpo + '%';
+  document.getElementById('lbl-bd').textContent   = bd.toFixed(1) + '%';
+  document.getElementById('lbl-base').textContent = '$' + base + 'K';
+
+  const { months, beRev, fixedMo, cm, bpo_mo } = calc(base, gr, bpo, bd);
+  const beIdx = findBE(months);
+
+  document.getElementById('k-be').textContent    = fmt(beRev);
+  document.getElementById('k-gap').textContent   = fmt(Math.max(0, beRev - base * 1000));
+  document.getElementById('k-fixed').textContent = fmt(fixedMo);
+  document.getElementById('s-cm').textContent    = cm + '%';
+  document.getElementById('s-be-label').textContent = beRev < 1e7 ? 'BE: ' + fmt(beRev) + '/mes' : 'BE: no alcanzado';
+
+  const pct = Math.min(100, parseFloat(cm));
+  document.getElementById('s-fill').style.width = Math.abs(pct) + '%';
+  document.getElementById('s-fill').style.background = pct >= 0 ? 'var(--green)' : 'var(--red)';
+
+  // BE marker
+  const marker = document.getElementById('be-marker');
+  const beMonthEl = document.getElementById('be-month');
+  if (beIdx >= 0) {
+    marker.className = 'be-marker ok';
+    marker.innerHTML = '✓ Break-even proyectado: <strong>' + MONTHS_FULL[beIdx] + '</strong>';
+  } else {
+    marker.className = 'be-marker fail';
+    marker.innerHTML = '⚠ Break-even no alcanzado en el período con estos supuestos';
+  }
+
+  drawChart(months, beRev);
+  renderScenarios(base, gr, bd);
+  renderCosts(bpo_mo, fixedMo);
+}
+
+// ── CHART ────────────────────────────────────────────────────────────
+function drawChart(months, beRev) {
+  const isDark = true;
+  const gridC  = 'rgba(255,255,255,0.05)';
+  const tickC  = '#555';
+  const fmtY   = v => (v >= 1e6 ? '$' + (v/1e6).toFixed(1) + 'M' : '$' + Math.round(v/1e3) + 'K');
+
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('chart'), {
+    type: 'line',
+    data: {
+      labels: MONTHS_SHORT,
+      datasets: [
+        {
+          label: 'Ingresos proyectados',
+          data: months.map(m => m.rev),
+          borderColor: '#1D9E75',
+          backgroundColor: 'rgba(29,158,117,0.07)',
+          fill: true, tension: 0.35, borderWidth: 2,
+          pointBackgroundColor: months.map(m => m.res >= 0 ? '#1D9E75' : '#E24B4A'),
+          pointRadius: 4, pointHoverRadius: 6,
+        },
+        {
+          label: 'Costos totales',
+          data: months.map(m => m.cost),
+          borderColor: '#E24B4A',
+          backgroundColor: 'rgba(226,75,74,0.04)',
+          fill: true, tension: 0.35, borderWidth: 1.5,
+          pointBackgroundColor: '#E24B4A',
+          pointRadius: 3,
+        },
+        {
+          label: 'Break-even',
+          data: months.map(() => beRev),
+          borderColor: '#378ADD',
+          borderDash: [5, 3],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          fill: false,
+          tension: 0,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a1a1a',
+          borderColor: '#333', borderWidth: 1,
+          titleColor: '#ddd', bodyColor: '#aaa',
+          callbacks: {
+            label: ctx => ' ' + ctx.dataset.label + ': ' + fmtY(ctx.raw),
+            afterBody: items => {
+              if (!items[0] || !items[1]) return [];
+              const r = items[0].raw - items[1].raw;
+              return ['', (r >= 0 ? '✓ Ganancia: ' : '✗ Pérdida: ') + fmtY(Math.abs(r))];
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: tickC, font: { size: 11 } }, grid: { color: gridC } },
+        y: {
+          ticks: { color: tickC, font: { size: 11 }, callback: fmtY },
+          grid: { color: gridC },
+        }
+      }
+    }
+  });
+}
+
+// ── SCENARIOS ────────────────────────────────────────────────────────
+function renderScenarios(baseK, gr, bdRate) {
+  const cases = [
+    { label:'Solo crecimiento',  bpo:0,  bd:bdRate, desc:'Sin cambios en estructura de costos' },
+    { label:'BPO −20%',          bpo:20, bd:bdRate, desc:'Renegociación del contrato BPO' },
+    { label:'Bad Debt al 10%',   bpo:0,  bd:10,     desc:'Mejor calidad de cartera' },
+  ];
+
+  document.getElementById('scenarios').innerHTML = cases.map(c => {
+    const { months, beRev, cm } = calc(baseK, gr, c.bpo, c.bd);
+    const beIdx = findBE(months);
+    const beLabel = beIdx >= 0 ? MONTHS_SHORT[beIdx] + ' 2026' : 'No alcanzado';
+    const tagCls  = beIdx >= 0 ? 'tag-green' : 'tag-red';
+    const change  = beIdx >= 0 && c.bpo > 0 ? '−' + Math.round((beRev - calc(baseK,gr,0,c.bd).beRev)/1e3*-1) + 'K' :
+                    beIdx >= 0 && c.bd < bdRate ? '−' + Math.round((beRev - calc(baseK,gr,0,bdRate).beRev)/1e3*-1) + 'K' : '';
+    return `
+    <div class="sc">
+      <div class="sc-title">${c.label}</div>
+      <div class="sc-val">${fmt(beRev)}<span class="sc-unit">/mes</span></div>
+      <div class="sc-sub">Margen contribución: ${cm}%</div>
+      <div class="sc-desc">${c.desc}</div>
+      <span class="tag ${tagCls}">BE: ${beLabel}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── COST TABLE ───────────────────────────────────────────────────────
+function renderCosts(bpo_mo, fixedMo) {
+  const items = [
+    ...COST_ITEMS.map(c => ({ ...c, mo: c.label === 'Expense BPO' ? bpo_mo : c.mo })),
+  ];
+  const maxV = Math.max(...items.map(c => c.mo));
+  document.getElementById('cost-body').innerHTML = items.map(c => {
+    const pct = fixedMo ? (c.mo / fixedMo * 100).toFixed(1) : 0;
+    const bar = maxV ? (c.mo / maxV * 100).toFixed(1) : 0;
+    return `<tr>
+      <td>${c.label}</td>
+      <td class="tn">${fmt(c.mo, false)}</td>
+      <td class="tn">${fmt(c.mo * 3, false)}</td>
+      <td class="tu">${c.type}</td>
+      <td>
+        <div class="bar-wrap">
+          <div class="bar-track"><div class="bar-fill" style="width:${bar}%;background:${c.color}"></div></div>
+          <span style="font-size:10px;color:var(--wh4);min-width:32px">${pct}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('') + `<tr class="tot">
+    <td>Total costos fijos</td>
+    <td class="tn">${fmt(fixedMo, false)}</td>
+    <td class="tn">${fmt(fixedMo * 3, false)}</td>
+    <td class="tu">—</td>
+    <td class="tu">100%</td>
+  </tr>`;
+}
+
+function resetSliders() {
+  document.getElementById('sl-gr').value   = 10;
+  document.getElementById('sl-bpo').value  = 0;
+  document.getElementById('sl-bd').value   = 21.6;
+  document.getElementById('sl-base').value = 322;
+  update();
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────
+update();
+</script>
+</body>
+</html>
